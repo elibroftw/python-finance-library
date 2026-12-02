@@ -1,4 +1,4 @@
-    """
+"""
 Investing Analytics
 Author: Elijah Lopez
 Version: 2.2
@@ -23,9 +23,11 @@ from datetime import datetime, timedelta, date
 from json.decoder import JSONDecodeError
 import math
 from statistics import NormalDist, median, StatisticsError
+
 # noinspection PyUnresolvedReferences
 from pprint import pprint
 from typing import Iterator
+
 # 3rd party libraries
 from bs4 import BeautifulSoup
 from fuzzywuzzy import process
@@ -37,7 +39,6 @@ from enum import IntEnum
 import numpy as np
 from math import floor, ceil
 from pytz import timezone
-import pandas as pd
 from functools import lru_cache, wraps, cmp_to_key
 import time
 import re
@@ -53,6 +54,7 @@ def time_cache(max_age, maxsize=None, typed=False):
         maxsize: Maximum cache size (see `functoolslru_cache`).
         typed: Cache on distinct input types (see `functools.lru_cache`).
     """
+
     def _decorator(fn):
         @lru_cache(maxsize=maxsize, typed=typed)
         def _new(*args, __time_salt, **kwargs):
@@ -61,7 +63,9 @@ def time_cache(max_age, maxsize=None, typed=False):
         @wraps(fn)
         def _wrapped(*args, **kwargs):
             return _new(*args, **kwargs, __time_salt=int(time.time() / max_age))
+
         return _wrapped
+
     return _decorator
 
 
@@ -72,6 +76,7 @@ def timing(fn):
         result = fn(*args, **kwargs)
         print(f'@timing {fn.__name__} ELAPSED TIME:', time.time() - _start)
         return result
+
     return wrapper
 
 
@@ -85,14 +90,11 @@ TSX_TICKERS_URL = 'https://www.tsx.com/json/company-directory/search/tsx/^*'
 PREMARKET_FUTURES_URL = 'https://ca.investing.com/indices/indices-futures'
 DOW_URL = 'https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average'
 SP500_URL = 'http://en.wikipedia.org/wiki/List_of_S%26P_500_companies'
-RUT_2K_URL ='https://api.vanguard.com/rs/ire/01/ind/fund/VTWO/portfolio-holding/stock.json'
+RUT_2K_URL = 'https://api.vanguard.com/rs/ire/01/ind/fund/VTWO/portfolio-holding/stock.json'
 TIP_RANKS_API = 'https://www.tipranks.com/api/stocks/'
 CIK_LIST_URL = 'https://www.sec.gov/include/ticker.txt'
 SORTED_INFO_CACHE = {}  # for when its past 4 PM
-GENERIC_HEADERS = {
-    'accept': 'text/html,application/xhtml+xml,application/json',
-    'user-agent': 'Mozilla/5.0'
-}
+GENERIC_HEADERS = {'accept': 'text/html,application/xhtml+xml,application/json', 'user-agent': 'Mozilla/5.0'}
 # NOTE: something for later https://www.alphavantage.co/
 
 
@@ -141,19 +143,16 @@ def get_sp500_tickers() -> dict:
 
 @time_cache(24 * 3600, maxsize=1)
 def get_russel_2k_tickers() -> dict:
-    '''
+    """
     Instead of calculating the russel 2k every time,
-    '''
+    """
     data = make_request(RUT_2K_URL, headers={'Referer': RUT_2K_URL}).json()
     tickers = {}
     for stock in data['fund']['entity']:
         ticker = stock['ticker']
         # filter tickers
         # if asset_class == 'Equity' and ticker != '-' and not bool(re.search(r'\d', ticker)):
-        tickers[ticker] = {
-            'symbol': ticker,
-            'name': stock['longName']
-        }
+        tickers[ticker] = {'symbol': ticker, 'name': stock['longName']}
     return tickers
 
 
@@ -194,8 +193,14 @@ def get_nasdaq_tickers() -> dict:
 
 @time_cache(24 * 3600, maxsize=1)
 def get_nyse_tickers() -> dict:
-    payload = {"instrumentType": "EQUITY", "pageNumber": 1, "sortColumn": "NORMALIZED_TICKER", "sortOrder": "ASC",
-               "maxResultsPerPage": 10000, "filterToken": ""}
+    payload = {
+        'instrumentType': 'EQUITY',
+        'pageNumber': 1,
+        'sortColumn': 'NORMALIZED_TICKER',
+        'sortOrder': 'ASC',
+        'maxResultsPerPage': 10000,
+        'filterToken': '',
+    }
     r = make_request(NYSE_TICKERS_URL, method='POST', json=payload).json()
     with open('test2.json', 'w') as f:
         json.dump(r, f, indent=4)
@@ -230,10 +235,15 @@ def get_tsx_tickers() -> dict:
 
 @time_cache(24 * 3600, maxsize=1)
 def get_nyse_arca_tickers() -> dict:
-    post_data = {'instrumentType': 'EXCHANGE_TRADED_FUND', 'pageNumber': 1, 'sortColumn': 'NORMALIZED_TICKER',
-                 'sortOrder': 'ASC', 'maxResultsPerPage': 5000, 'filterToken': ''}
-    r = requests.post('https://www.nyse.com/api/quotes/filter',
-                      json=post_data).json()
+    post_data = {
+        'instrumentType': 'EXCHANGE_TRADED_FUND',
+        'pageNumber': 1,
+        'sortColumn': 'NORMALIZED_TICKER',
+        'sortOrder': 'ASC',
+        'maxResultsPerPage': 5000,
+        'filterToken': '',
+    }
+    r = requests.post('https://www.nyse.com/api/quotes/filter', json=post_data).json()
     tickers = {}
     for stock in r:
         symbol = stock['symbolTicker'].strip()
@@ -289,8 +299,23 @@ def get_tickers(category) -> dict:
         tickers = get_nyse_tickers()
         return {k: v for k, v in tickers.items() if k in defence_tickers}
     elif category in {'MORTGAGE REITS', 'MREITS'}:
-        mreits = {'NLY', 'STWD', 'AGNC', 'TWO', 'PMT', 'MITT', 'NYMT', 'MFA',
-                  'IVR', 'NRZ', 'TRTX', 'RWT', 'DX', 'XAN', 'WMC'}
+        mreits = {
+            'NLY',
+            'STWD',
+            'AGNC',
+            'TWO',
+            'PMT',
+            'MITT',
+            'NYMT',
+            'MFA',
+            'IVR',
+            'NRZ',
+            'TRTX',
+            'RWT',
+            'DX',
+            'XAN',
+            'WMC',
+        }
         tickers = get_tickers('ALL')
         return {k: v for k, v in tickers.items() if k in mreits}
     elif category in {'OIL', 'OIL & GAS', 'O&G'}:
@@ -302,16 +327,88 @@ def get_tickers(category) -> dict:
         tickers = get_tickers('ALL')
         return {k: v for k, v in tickers.items() if k in autos}
     elif category == 'TANKERS':
-        oil_tankers = {'EURN', 'TNK', 'TK', 'TNP', 'DSX', 'NAT',
-                       'STNG', 'SFL', 'DHT', 'CPLP', 'DSSI', 'FRO', 'INSW', 'NNA', 'SBNA'}
+        oil_tankers = {
+            'EURN',
+            'TNK',
+            'TK',
+            'TNP',
+            'DSX',
+            'NAT',
+            'STNG',
+            'SFL',
+            'DHT',
+            'CPLP',
+            'DSSI',
+            'FRO',
+            'INSW',
+            'NNA',
+            'SBNA',
+        }
         tickers = get_tickers('ALL')
         return {k: v for k, v in tickers.items() if k in oil_tankers}
     elif category in {'UTILS', 'UTILITIES'}:
-        utilities = {'PCG', 'ELLO', 'AT', 'ELP', 'ES', 'EDN', 'IDA', 'HNP', 'GPJA', 'NEP', 'SO', 'CEPU', 'AES', 'ETR',
-                     'KEP', 'OGE', 'EIX', 'NEE', 'TVC', 'TAC', 'EE', 'CIG', 'PNW', 'EMP', 'EBR.B', 'CPL', 'DTE', 'POR',
-                     'EAI', 'NRG', 'CWEN', 'KEN', 'AGR', 'BEP', 'ORA', 'EAE', 'PPX', 'AZRE', 'ENIC', 'FE', 'CVA', 'BKH',
-                     'ELJ', 'EZT', 'HE', 'VST', 'ELU', 'ELC', 'TVE', 'AQN', 'PAM', 'AEP', 'ENIA', 'EAB', 'PPL', 'CNP',
-                     'D', 'PNM', 'EBR', 'FTS'}
+        utilities = {
+            'PCG',
+            'ELLO',
+            'AT',
+            'ELP',
+            'ES',
+            'EDN',
+            'IDA',
+            'HNP',
+            'GPJA',
+            'NEP',
+            'SO',
+            'CEPU',
+            'AES',
+            'ETR',
+            'KEP',
+            'OGE',
+            'EIX',
+            'NEE',
+            'TVC',
+            'TAC',
+            'EE',
+            'CIG',
+            'PNW',
+            'EMP',
+            'EBR.B',
+            'CPL',
+            'DTE',
+            'POR',
+            'EAI',
+            'NRG',
+            'CWEN',
+            'KEN',
+            'AGR',
+            'BEP',
+            'ORA',
+            'EAE',
+            'PPX',
+            'AZRE',
+            'ENIC',
+            'FE',
+            'CVA',
+            'BKH',
+            'ELJ',
+            'EZT',
+            'HE',
+            'VST',
+            'ELU',
+            'ELC',
+            'TVE',
+            'AQN',
+            'PAM',
+            'AEP',
+            'ENIA',
+            'EAB',
+            'PPL',
+            'CNP',
+            'D',
+            'PNM',
+            'EBR',
+            'FTS',
+        }
         tickers = get_tickers('ALL')
         return {k: v for k, v in tickers.items() if k in utilities}
     return tickers
@@ -347,19 +444,18 @@ def get_company_name(ticker: str):
             results = {}
             for s in r.json()['results']:
                 s['name'] = s['name'].upper()
-                if s['symbol'] == ticker: return s['name']
+                if s['symbol'] == ticker:
+                    return s['name']
                 results[s['symbol']] = s
             best_match = process.extractOne(ticker, list(results.keys()))[0]
             return results[best_match]['name']
     raise ValueError(f'could not get company name for {ticker}')
 
 
-
 @time_cache(10000)
 def get_financials_v2(ticker: str):
     # TODO: https://api.nasdaq.com/api/company/IBM/financials?frequency=1
     pass
-
 
 
 @time_cache(10000)
@@ -509,7 +605,10 @@ def get_financials_old(ticker: str, aggregate=False, commit_db=True):
                 _date = f'{y}{m:02}{d:02}'
 
         return int(_date[:4]) if only_year else _date
-    total_assets = {get_context_date(tag['contextref'], True, True): int(tag.text) for tag in soup.find_all('us-gaap:assets')}
+
+    total_assets = {
+        get_context_date(tag['contextref'], True, True): int(tag.text) for tag in soup.find_all('us-gaap:assets')
+    }
     net_income_loss = soup.find_all('us-gaap:netincomeloss')
     # if tags not found use other alias
     if not net_income_loss:
@@ -534,7 +633,7 @@ def get_financials_old(ticker: str, aggregate=False, commit_db=True):
         'total_assets': total_assets,
         'net_incomes': net_incomes,
         'return_on_assets': roas,
-        'roa': sorted(roas.items())[0][1]
+        'roa': sorted(roas.items())[0][1],
     }
     return financials
 
@@ -570,11 +669,7 @@ def get_ticker_info(query: str, round_values=True):
         is_etf = False
     country_code = 'CA' if '.TO' in ticker else 'US'
     ticker = ticker.replace('.TO', '')  # remove exchange
-    api_query = {
-        'ticker': ticker,
-        'countryCode': country_code,
-        'path': ticker
-    }
+    api_query = {'ticker': ticker, 'countryCode': country_code, 'path': ticker}
     api_query = json.dumps(api_query, separators=(',', ':'))
 
     source = f'https://www.marketwatch.com/investing/stock/{ticker}?countrycode={country_code}'
@@ -715,7 +810,7 @@ def get_ticker_info(query: str, round_values=True):
         'extended_hours': extended_hours,
         'timestamp': timestamp,
         'source': source,
-        'api_url': api_url
+        'api_url': api_url,
     }
     return return_info
 
@@ -832,6 +927,7 @@ def get_ticker_info_old(ticker: str, round_values=True, use_nasdaq=False) -> dic
     return return_info
 '''
 
+
 def get_ticker_infos(tickers, round_values=True, errors_as_str=False, show_progress=False) -> tuple:
     """
     returns: list[dict], list
@@ -862,18 +958,37 @@ def get_ticker_infos(tickers, round_values=True, errors_as_str=False, show_progr
     return ticker_infos, tickers_not_found
 
 
-def get_data(tickers: list | dict | Iterator, start_date=None, end_date=None, period='3mo', group_by='ticker', interval='1d', show_progress=True, threads: int | bool = 3):
+def get_data(
+    tickers: list | dict | Iterator,
+    start_date=None,
+    end_date=None,
+    period='3mo',
+    group_by='ticker',
+    interval='1d',
+    show_progress=True,
+    threads: int | bool = 3,
+):
     """
     start_date: 'YYYY-MM-DD', _datetime, or epoch
     end_date:   'YYYY-MM-DD', _datetime, or epoch
     period:  1d, 5d, 1mo, 3mo, 6mo, 1y, 2y, 5y, 10y, ytd, max
     interval: 1m,2m,5m,15m,30m,60m,90m,1h,1d,5d,1wk,1mo,3mo
     """
-    if start_date: assert(end_date != None)
+    if start_date:
+        assert end_date is not None
     # http://www.datasciencemadesimple.com/union-and-union-all-in-pandas-dataframe-in-python-2/
     # new format
     # _key = ' '.join(tickers) + f' {start_date} {end_date} {period} {group_by}'
-    _data = yf.download(list(tickers), start_date, end_date, period=period, group_by=group_by, threads=threads, progress=show_progress, interval=interval) # type: ignore
+    _data = yf.download(
+        list(tickers),
+        start_date,
+        end_date,
+        period=period,
+        group_by=group_by,
+        threads=threads,
+        progress=show_progress,
+        interval=interval,
+    )  # type: ignore
     return _data
 
 
@@ -894,10 +1009,28 @@ def parse_info(_data, ticker, start_date, end_date, start_price_key='Open'):
     end_volume = round(_data[ticker]['Volume'][end_date])
     # THIS IS WRONG
     avg_volume = round(_data[ticker]['Volume'].mean())
-    return {'ticker': ticker, 'start_price': round(start_price, 3), 'end_price': round(end_price, 3), 'change': round(change, 3), 'percent_change': percent_change, 'open_volume': start_volume, 'close_volume': end_volume, 'avg_volume': avg_volume}
+    return {
+        'ticker': ticker,
+        'start_price': round(start_price, 3),
+        'end_price': round(end_price, 3),
+        'change': round(change, 3),
+        'percent_change': percent_change,
+        'open_volume': start_volume,
+        'close_volume': end_volume,
+        'avg_volume': avg_volume,
+    }
 
 
-def parse_data(_data=None, tickers: list | dict | Iterator | None = None, market='ALL', sort_key=lambda x: x['percent_change'], of='day', start_date: date | None = None, end_date: date | None = None, sort_dec=True):
+def parse_data(
+    _data=None,
+    tickers: list | dict | Iterator | None = None,
+    market='ALL',
+    sort_key=lambda x: x['percent_change'],
+    of='day',
+    start_date: date | None = None,
+    end_date: date | None = None,
+    sort_dec=True,
+):
     """
     returns the parsed trading data sorted by percent change
     :param _data: if you are doing a lot of parsing but None is recommended unless you are dealing with >= 1 month
@@ -962,8 +1095,7 @@ def parse_data(_data=None, tickers: list | dict | Iterator | None = None, market
         while start_date not in _data.index and start_date < todays_date:
             start_date += timedelta(days=1)
         if start_date >= todays_date:
-            raise RuntimeError(
-                'No market days this month')
+            raise RuntimeError('No market days this month')
         parsed_info = {}
         for ticker in tickers:
             info = parse_info(_data, ticker, start_date, todays_date)
@@ -972,8 +1104,7 @@ def parse_data(_data=None, tickers: list | dict | Iterator | None = None, market
     elif of in {'month', '1m', 'm'}:
         start_date = todays_date - timedelta(days=30)
         if _data is None:
-            _data = get_data(
-                tickers, start_date=start_date, end_date=_today)
+            _data = get_data(tickers, start_date=start_date, end_date=_today)
         while start_date not in _data.index:
             start_date += timedelta(days=1)
         parsed_info = {}
@@ -1000,13 +1131,11 @@ def parse_data(_data=None, tickers: list | dict | Iterator | None = None, market
                 parsed_info[ticker] = info
     elif of in {'year', '1yr', 'yr', 'y'}:
         if _data is None:
-            _data = get_data(tickers, start_date=_today -
-                             timedelta(days=365), end_date=_today)
+            _data = get_data(tickers, start_date=_today - timedelta(days=365), end_date=_today)
             start_date = _data.first_valid_index()  # first market day of the year
         else:
             start_date = _today.date() - timedelta(days=365)
-            _data = get_data(tickers, start_date=_today.replace(
-                day=1, month=1), end_date=_today)
+            _data = get_data(tickers, start_date=_today.replace(day=1, month=1), end_date=_today)
         end_date = _data.last_valid_index()
         parsed_info = {}
         for ticker in tickers:
@@ -1028,24 +1157,36 @@ def parse_data(_data=None, tickers: list | dict | Iterator | None = None, market
     return sorted_info
 
 
-def winners(sorted_info=None, tickers: list | None = None, market='ALL', of='day', start_date=None, end_date=None, show=5):
+def winners(
+    sorted_info=None, tickers: list | None = None, market='ALL', of='day', start_date=None, end_date=None, show=5
+):
     # sorted_info is the return of get_parsed_data with non-None sort_key
     if sorted_info is None:
         sorted_info = parse_data(tickers=tickers, market=market, of=of, start_date=start_date, end_date=end_date)
     return list(reversed(sorted_info[-show:]))
 
 
-def losers(sorted_info=None, tickers: list | None = None, market='ALL', of='day', start_date=None, end_date=None, show=5):
+def losers(
+    sorted_info=None, tickers: list | None = None, market='ALL', of='day', start_date=None, end_date=None, show=5
+):
     # sorted_info is the return of get_parsed_data with non-None sort_key
     if sorted_info is None:
-        sorted_info = parse_data(
-            tickers=tickers, market=market, of=of, start_date=start_date, end_date=end_date)
+        sorted_info = parse_data(tickers=tickers, market=market, of=of, start_date=start_date, end_date=end_date)
     return sorted_info[:show]
 
 
 # noinspection PyTypeChecker
-def winners_and_losers(_data=None, tickers=None, market='ALL', of='day', start_date=None, end_date=None, show=5,
-                       console_output=True, csv_output=''):
+def winners_and_losers(
+    _data=None,
+    tickers=None,
+    market='ALL',
+    of='day',
+    start_date=None,
+    end_date=None,
+    show=5,
+    console_output=True,
+    csv_output='',
+):
     sorted_info = parse_data(_data, tickers, market, of=of, start_date=start_date, end_date=end_date)
     if console_output:
         bulls = ''
@@ -1073,10 +1214,28 @@ def winners_and_losers(_data=None, tickers=None, market='ALL', of='day', start_d
     return sorted_info
 
 
-def top_movers(_data=None, tickers=None, market='ALL', of='day', start_date=None, end_date=None, show=5,
-               console_output=True, csv_output=''):
-    return winners_and_losers(_data=_data, tickers=tickers, market=market, of=of, start_date=start_date,
-                              end_date=end_date, show=show, console_output=console_output, csv_output=csv_output)
+def top_movers(
+    _data=None,
+    tickers=None,
+    market='ALL',
+    of='day',
+    start_date=None,
+    end_date=None,
+    show=5,
+    console_output=True,
+    csv_output='',
+):
+    return winners_and_losers(
+        _data=_data,
+        tickers=tickers,
+        market=market,
+        of=of,
+        start_date=start_date,
+        end_date=end_date,
+        show=show,
+        console_output=console_output,
+        csv_output=csv_output,
+    )
 
 
 @time_cache(3600)  # cache for 1 hour
@@ -1088,7 +1247,7 @@ def get_target_price(ticker, round_values=True):
     """
     try:
         ticker_info = get_ticker_info(ticker)
-        price = ticker_info['price']    # get latest price
+        price = ticker_info['price']  # get latest price
         ticker = ticker_info['symbol']  # get fixed ticker
         timestamp = datetime.now().timestamp()
         query = f'{TIP_RANKS_API}getData/?name={ticker}&benchmark=1&period=3&break={timestamp}'
@@ -1108,7 +1267,7 @@ def get_target_price(ticker, round_values=True):
             'price': price,
             'eps_ttm': eps_ttm,
             'source': f'https://www.tipranks.com/stocks/{ticker}/forecast',
-            'api_url': query
+            'api_url': query,
         }
 
         estimates = []
@@ -1117,8 +1276,10 @@ def get_target_price(ticker, round_values=True):
 
             if target_price:
                 # if analysis had a price target
-                if target_price > target_prices['high']: target_prices['high'] = target_price
-                if target_price < target_prices['low']: target_prices['low'] = target_price
+                if target_price > target_prices['high']:
+                    target_prices['high'] = target_price
+                if target_price < target_prices['low']:
+                    target_prices['low'] = target_price
                 total += target_price
                 estimates.append(target_price)
         target_prices['avg'] = total / len(estimates) if estimates else 0
@@ -1172,6 +1333,7 @@ def sort_by_pe(tickers, output_to_csv='', console_output=True):
     :param console_output:
     :return:
     """
+
     @cmp_to_key
     def _pe_sort(left, right):
         left, right = left['pe'], right['pe']
@@ -1199,7 +1361,7 @@ def sort_by_pe(tickers, output_to_csv='', console_output=True):
             if i == 5:
                 break
             ticker = ticker_info['symbol']
-            pe = ticker_info ['pe']
+            pe = ticker_info['pe']
             print(f'{ticker}: {round(pe, 2)}')
     if output_to_csv and ticker_infos:
         with open(output_to_csv, 'w') as csvfile:
@@ -1250,8 +1412,12 @@ def get_index_futures():
         price = nums[0].text
         change = nums[3].text
         percent_change = nums[4].text
-        return_obj[index_name] = {'name': index_name, 'price': price,
-                                  'change': change, 'percent_change': percent_change}
+        return_obj[index_name] = {
+            'name': index_name,
+            'price': price,
+            'change': change,
+            'percent_change': percent_change,
+        }
     return return_obj
 
 
@@ -1319,22 +1485,25 @@ def get_trading_halts(days_back=0):
         soup = BeautifulSoup(halt['summary'], 'html.parser')
 
         values = [td.text.strip() for td in soup.find_all('tr')[1].find_all('td')]
-        halts.append({
-            'symbol': values[0],
-            'name': values[1],
-            'market': {'Q': 'NASDAQ'}.get(values[2], values[2]),
-            'reason_code': values[3],
-            'paused_price': values[4],
-            'halt_date': datetime.strptime(values[5], '%m/%d/%Y'),
-            'halt_time': values[6],
-            'resume_date': datetime.strptime(values[7], '%m/%d/%Y'),
-            'resume_quote_time': values[8],
-            'resume_trade_time': values[9]
-        })
+        halts.append(
+            {
+                'symbol': values[0],
+                'name': values[1],
+                'market': {'Q': 'NASDAQ'}.get(values[2], values[2]),
+                'reason_code': values[3],
+                'paused_price': values[4],
+                'halt_date': datetime.strptime(values[5], '%m/%d/%Y'),
+                'halt_time': values[6],
+                'resume_date': datetime.strptime(values[7], '%m/%d/%Y'),
+                'resume_quote_time': values[8],
+                'resume_trade_time': values[9],
+            }
+        )
     return halts
 
 
 # Options Section
+
 
 # Enums are used for some calculations
 class Option(IntEnum):
@@ -1344,8 +1513,7 @@ class Option(IntEnum):
 
 def get_month_and_year():
     date = datetime.today()
-    month = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUNE',
-             'JULY', 'AUG', 'SEP', 'DEC'][date.month - 1]
+    month = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUNE', 'JULY', 'AUG', 'SEP', 'DEC'][date.month - 1]
     year = date.year
     return f'{month} {year}'
 
@@ -1386,16 +1554,20 @@ def get_volatility(stock_ticker, in_depth=False):
     median_return = np.median([rn for rn in data['return'] if not np.math.isnan(rn)])  # type: ignore
     annualized_volatility = daily_volatility * math.sqrt(len(data['return']))
     if in_depth:
-        return {'daily': daily_volatility, 'annualized': annualized_volatility, 'median_return': median_return,
-                'median_neg_return': median_negative_rtn, 'median_pos_return': median_positive_rtn}
+        return {
+            'daily': daily_volatility,
+            'annualized': annualized_volatility,
+            'median_return': median_return,
+            'median_neg_return': median_negative_rtn,
+            'median_pos_return': median_positive_rtn,
+        }
     return annualized_volatility
 
 
 def d1(market_price, strike_price, years_to_expiry, volatility, risk_free, dividend_yield):
     block_3 = volatility * math.sqrt(years_to_expiry)
     block_1 = math.log(market_price / strike_price)
-    block_2 = years_to_expiry * \
-        (risk_free - dividend_yield + volatility ** 2 / 2)
+    block_2 = years_to_expiry * (risk_free - dividend_yield + volatility**2 / 2)
     return (block_1 + block_2) / block_3
 
 
@@ -1417,62 +1589,79 @@ def snd(y):
     return NormalDist().pdf(y)
 
 
-def calc_option_price(market_price, strike_price, days_to_expiry, volatility,
-                      risk_free=None, dividend_yield=0, option_type=Option.CALL):
+def calc_option_price(
+    market_price, strike_price, days_to_expiry, volatility, risk_free=None, dividend_yield=0, option_type=Option.CALL
+):
     if risk_free is None:
         risk_free = get_risk_free_interest_rate()
     years_to_expiry = days_to_expiry / 365
-    _d1 = option_type * d1(market_price, strike_price,
-                           years_to_expiry, volatility, risk_free, dividend_yield)
+    _d1 = option_type * d1(market_price, strike_price, years_to_expiry, volatility, risk_free, dividend_yield)
     _d2 = _d1 - option_type * volatility * math.sqrt(years_to_expiry)
-    block_1 = market_price * \
-        math.e ** (-dividend_yield * years_to_expiry) * csn(_d1)
+    block_1 = market_price * math.e ** (-dividend_yield * years_to_expiry) * csn(_d1)
     block_2 = strike_price * math.e ** (-risk_free * years_to_expiry) * csn(_d2)
     return option_type * (block_1 - block_2)
 
 
-def calc_option_delta(market_price, strike_price, days_to_expiry, volatility,
-                      risk_free=get_risk_free_interest_rate(), dividend_yield=0, option_type=Option.CALL):
+def calc_option_delta(
+    market_price,
+    strike_price,
+    days_to_expiry,
+    volatility,
+    risk_free=get_risk_free_interest_rate(),
+    dividend_yield=0,
+    option_type=Option.CALL,
+):
     years_to_expiry = days_to_expiry / 365
     block_1 = math.e ** (-dividend_yield * years_to_expiry)
-    _d1 = d1(market_price, strike_price, years_to_expiry,
-             volatility, risk_free, dividend_yield)
+    _d1 = d1(market_price, strike_price, years_to_expiry, volatility, risk_free, dividend_yield)
     return option_type * block_1 * csn(option_type * _d1)
 
 
-def calc_option_gamma(market_price, strike_price, days_to_expiry, volatility,
-                      risk_free=get_risk_free_interest_rate(), dividend_yield=0):
+def calc_option_gamma(
+    market_price, strike_price, days_to_expiry, volatility, risk_free=get_risk_free_interest_rate(), dividend_yield=0
+):
     years_to_expiry = days_to_expiry / 365
     block_1 = math.e ** (-dividend_yield * years_to_expiry)
-    _d1 = d1(market_price, strike_price, years_to_expiry,
-             volatility, risk_free, dividend_yield)
+    _d1 = d1(market_price, strike_price, years_to_expiry, volatility, risk_free, dividend_yield)
     return block_1 / (market_price * volatility * math.sqrt(years_to_expiry)) * snd(_d1)
 
 
-def calc_option_vega(market_price, strike_price, days_to_expiry, volatility,
-                     risk_free=get_risk_free_interest_rate(), dividend_yield=0):
+def calc_option_vega(
+    market_price, strike_price, days_to_expiry, volatility, risk_free=get_risk_free_interest_rate(), dividend_yield=0
+):
     years_to_expiry = days_to_expiry / 365
     block_1 = market_price * math.e ** (-dividend_yield * years_to_expiry)
-    _d1 = d1(market_price, strike_price, years_to_expiry,
-             volatility, risk_free, dividend_yield)
+    _d1 = d1(market_price, strike_price, years_to_expiry, volatility, risk_free, dividend_yield)
     return block_1 * math.sqrt(years_to_expiry) * snd(_d1)
 
 
-def calc_option_rho(market_price, strike_price, days_to_expiry, volatility,
-                    risk_free=get_risk_free_interest_rate(), dividend_yield=0, option_type=Option.CALL):
+def calc_option_rho(
+    market_price,
+    strike_price,
+    days_to_expiry,
+    volatility,
+    risk_free=get_risk_free_interest_rate(),
+    dividend_yield=0,
+    option_type=Option.CALL,
+):
     years_to_expiry = days_to_expiry / 365
     block_1 = strike_price * math.e ** (-risk_free * years_to_expiry) * years_to_expiry
-    _d1 = d1(market_price, strike_price, years_to_expiry,
-             volatility, risk_free, dividend_yield)
+    _d1 = d1(market_price, strike_price, years_to_expiry, volatility, risk_free, dividend_yield)
     _d2 = option_type * (_d1 - volatility * math.sqrt(years_to_expiry))
     return option_type * block_1 * csn(_d2)
 
 
-def calc_option_theta(market_price, strike_price, days_to_expiry, volatility,
-                      risk_free=get_risk_free_interest_rate(), dividend_yield=0, option_type=Option.CALL):
+def calc_option_theta(
+    market_price,
+    strike_price,
+    days_to_expiry,
+    volatility,
+    risk_free=get_risk_free_interest_rate(),
+    dividend_yield=0,
+    option_type=Option.CALL,
+):
     years_to_expiry = days_to_expiry / 365
-    _d1 = d1(market_price, strike_price, years_to_expiry,
-             volatility, risk_free, dividend_yield)
+    _d1 = d1(market_price, strike_price, years_to_expiry, volatility, risk_free, dividend_yield)
     block_1 = market_price * math.e ** (-dividend_yield * years_to_expiry) * csn(option_type * _d1)
     block_2 = strike_price * math.e ** (-risk_free * years_to_expiry) * risk_free
     block_3 = market_price * math.e ** (-dividend_yield * years_to_expiry)
@@ -1570,7 +1759,7 @@ def run_tests():
     top_movers(market='DOW')
 
 
-def six_month_movers(stock_group='S&P500', limit=20, total: float=0):
+def six_month_movers(stock_group='S&P500', limit=20, total: float = 0):
     tickers = get_tickers(stock_group)
     data = get_data(tickers=tickers, period='6mo', interval='1h')
     info1 = parse_data(data, tickers=tickers, of='custom', sort_key=lambda x: abs(x['percent_change']))
@@ -1579,7 +1768,6 @@ def six_month_movers(stock_group='S&P500', limit=20, total: float=0):
     for stock in stocks:
         if stock['change'] < 0:
             longs -= 1
-    shorts = limit - longs
     if total != 0:
         short_size = total / limit
         long_size = (total + short_size) / longs
@@ -1591,12 +1779,12 @@ def six_month_movers(stock_group='S&P500', limit=20, total: float=0):
     return stocks
 
 
-
 def calculate_beta(stock_ticker):
     # 10 year beta
     # NOTE: you need to incorporate dividends into the calculation
     #   In other words, too tough
     pass
+
 
 if __name__ == '__main__':
     run_tests()

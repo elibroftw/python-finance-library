@@ -76,7 +76,6 @@ https://www.federalreserve.gov/aboutthefed/fedexplained/monetary-policy.htm
 
 import pandas as pd
 import numpy as np
-from datetime import datetime
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 import os
@@ -92,6 +91,7 @@ SHOW_ROLLING_PLOT = True
 # Toggle to show ratio plot (Gold price vs S&P 500 total return price at start of investment year)
 SHOW_RATIO_PLOT = True
 
+
 def load_sp500_data(file_path):
     """Load S&P 500 data from Excel file (Shiller data)."""
     df = pd.read_excel(file_path, sheet_name='Data', skiprows=7)
@@ -101,7 +101,7 @@ def load_sp500_data(file_path):
             return pd.NaT
         year = int(x)
         month = int(round((x - year) * 100))
-        return f"{year}-{month:02d}-01"
+        return f'{year}-{month:02d}-01'
 
     df['Date'] = df['Date'].apply(to_date)
     df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
@@ -113,7 +113,7 @@ def load_sp500_data(file_path):
     d = df['D']
     cumulative_factor = [1.0]
     for i in range(1, len(p)):
-        return_rate = ((p.iloc[i] / p.iloc[i-1]) - 1) + (d.iloc[i] / 12 / p.iloc[i-1])
+        return_rate = ((p.iloc[i] / p.iloc[i - 1]) - 1) + (d.iloc[i] / 12 / p.iloc[i - 1])
         cumulative_factor.append(cumulative_factor[-1] * (1 + return_rate))
     sp500_index = pd.Series(cumulative_factor, index=df.index) * df['P'].iloc[0]
     sp500_index = sp500_index[sp500_index.index >= pd.to_datetime(START_DATE)]
@@ -124,8 +124,12 @@ def load_sp500_data(file_path):
     # In Excel, create a new column E "Total Return Price". Here are some formulas to reproduce for any newer dataset
     # E9: `=B9`
     # E1865: `=(B1865+C1865/12)/B1864*E1864`
-    assert abs(sp500_index.loc['1975-01-01'] - 12700.93) < 0.01, f"S&P 500 index at 1975-01-01 mismatch: {sp500_index.loc['1975-01-01']}"
-    assert abs(sp500_index.loc['2025-09-01'] - 4452598.19) < 0.01, f"S&P 500 index at 2025-09-01 mismatch: {sp500_index.loc['2025-09-01']}"
+    assert abs(sp500_index.loc['1975-01-01'] - 12700.93) < 0.01, (
+        f'S&P 500 index at 1975-01-01 mismatch: {sp500_index.loc["1975-01-01"]}'
+    )
+    assert abs(sp500_index.loc['2025-09-01'] - 4452598.19) < 0.01, (
+        f'S&P 500 index at 2025-09-01 mismatch: {sp500_index.loc["2025-09-01"]}'
+    )
 
     # Compute Excess Yield for charting
     # Filter df to the date range first
@@ -135,7 +139,7 @@ def load_sp500_data(file_path):
     cpi = df['CPI']
     cpi_10ago = cpi.shift(120)
     # Inflation rate: ((CPI / CPI_10years_ago)^(1/10) - 1)
-    inflation_rate = ((cpi / cpi_10ago) ** (1/10) - 1)
+    inflation_rate = (cpi / cpi_10ago) ** (1 / 10) - 1
     # Rate GS10 / 100
     rate_gs10_pct = df['Rate GS10'] / 100
     excess_yield = (1 / tr_cape) - (rate_gs10_pct - inflation_rate)
@@ -150,6 +154,7 @@ def load_sp500_data(file_path):
 
     return pd.DataFrame({'SP500': sp500_index, 'Yield': excess_yield, 'TR_Cape': tr_cape})
 
+
 def load_gold_data(file_path):
     """Load gold prices from CSV file."""
     df = pd.read_csv(file_path)
@@ -161,6 +166,7 @@ def load_gold_data(file_path):
     df = df.sort_index()
     return df['Gold']
 
+
 def calculate_returns_by_investment_year(prices):
     """
     Calculate total returns for investments made at each available price point.
@@ -170,6 +176,7 @@ def calculate_returns_by_investment_year(prices):
     final_price = prices.iloc[-1]
     total_returns = ((final_price - prices) / prices.replace(0, np.nan)) * 100
     return total_returns.dropna()
+
 
 def calculate_rolling_annualized_diff(df, end_date, window_years=10):
     """
@@ -205,17 +212,22 @@ def calculate_rolling_annualized_diff(df, end_date, window_years=10):
         total_return_sp500 = (final_sp500 / initial_sp500 - 1) * 100
         total_return_gold = (final_gold / initial_gold - 1) * 100
 
-        ann_return_sp500 = ((1 + total_return_sp500 / 100) ** (1 / years_held) - 1) * 100 if total_return_sp500 != -100 else -100
-        ann_return_gold = ((1 + total_return_gold / 100) ** (1 / years_held) - 1) * 100 if total_return_gold != -100 else -100
+        ann_return_sp500 = (
+            ((1 + total_return_sp500 / 100) ** (1 / years_held) - 1) * 100 if total_return_sp500 != -100 else -100
+        )
+        ann_return_gold = (
+            ((1 + total_return_gold / 100) ** (1 / years_held) - 1) * 100 if total_return_gold != -100 else -100
+        )
 
         rolling_annualized_diff[year] = ann_return_sp500 - ann_return_gold
 
     return rolling_annualized_diff
 
+
 def main():
-    print("Loading data from local files...")
-    print("Note: Using S&P 500 Nominal Total Return (computed) from Shiller data")
-    print("      Using gold prices from Macrotrends CSV\n")
+    print('Loading data from local files...')
+    print('Note: Using S&P 500 Nominal Total Return (computed) from Shiller data')
+    print('      Using gold prices from Macrotrends CSV\n')
 
     sp500 = load_sp500_data('data/sp500_data.xls')
     gold = load_gold_data('data/gold_prices_macrotrends_20251008T223912.csv')
@@ -226,11 +238,19 @@ def main():
     expected_sp500_end = pd.to_datetime(END_DATE)
     expected_gold_end = pd.to_datetime(END_DATE)
 
-    assert sp500.index.min() == expected_sp500_start, f"S&P 500 start date mismatch: expected {expected_sp500_start}, got {sp500.index.min()}"
-    assert sp500.index.max() == expected_sp500_end, f"S&P 500 end date mismatch: expected {expected_sp500_end}, got {sp500.index.max()}"
+    assert sp500.index.min() == expected_sp500_start, (
+        f'S&P 500 start date mismatch: expected {expected_sp500_start}, got {sp500.index.min()}'
+    )
+    assert sp500.index.max() == expected_sp500_end, (
+        f'S&P 500 end date mismatch: expected {expected_sp500_end}, got {sp500.index.max()}'
+    )
 
-    assert gold.index.min() == expected_gold_start, f"Gold start date mismatch: expected {expected_gold_start}, got {gold.index.min()}"
-    assert gold.index.max() == expected_gold_end, f"Gold end date mismatch: expected {expected_gold_end}, got {gold.index.max()}"
+    assert gold.index.min() == expected_gold_start, (
+        f'Gold start date mismatch: expected {expected_gold_start}, got {gold.index.min()}'
+    )
+    assert gold.index.max() == expected_gold_end, (
+        f'Gold end date mismatch: expected {expected_gold_end}, got {gold.index.max()}'
+    )
 
     # Align the data (use common dates for total returns)
     sp500_monthly = sp500['SP500'].resample('ME').first()
@@ -239,10 +259,10 @@ def main():
     df = pd.DataFrame({'SP500': sp500_monthly, 'Gold': gold_monthly, 'Yield': real_pe_excess_yield_monthly})
 
     if len(df) == 0:
-        print("Error: No overlapping data found")
+        print('Error: No overlapping data found')
         return
 
-    print(f"Data range: {df.index.min().date()} to {df.index.max().date()}")
+    print(f'Data range: {df.index.min().date()} to {df.index.max().date()}')
 
     # Calculate returns by investment month
     start_year = df.index.min().year
@@ -256,20 +276,26 @@ def main():
     os.makedirs(results_dir, exist_ok=True)
 
     # Create results DataFrame
-    results = pd.DataFrame({
-        'Investment_Date': list(sp500_returns.keys()),
-        'SP500_Return_%': [sp500_returns[year] for year in sp500_returns.keys()],
-        'Gold_Return_%': [gold_returns[year] for year in gold_returns.keys()]
-    })
+    results = pd.DataFrame(
+        {
+            'Investment_Date': list(sp500_returns.keys()),
+            'SP500_Return_%': [sp500_returns[year] for year in sp500_returns.keys()],
+            'Gold_Return_%': [gold_returns[year] for year in gold_returns.keys()],
+        }
+    )
 
     # Calculate annualized returns
     results['Years_Held'] = (df.index.max() - results['Investment_Date']).dt.days / 365.25
-    results['SP500_Annualized_%'] = np.where(results['Years_Held'] > 0,
-                                             ((1 + results['SP500_Return_%'] / 100) ** (1 / results['Years_Held']) - 1) * 100,
-                                             np.nan)
-    results['Gold_Annualized_%'] = np.where(results['Years_Held'] > 0,
-                                            ((1 + results['Gold_Return_%'] / 100) ** (1 / results['Years_Held']) - 1) * 100,
-                                            np.nan)
+    results['SP500_Annualized_%'] = np.where(
+        results['Years_Held'] > 0,
+        ((1 + results['SP500_Return_%'] / 100) ** (1 / results['Years_Held']) - 1) * 100,
+        np.nan,
+    )
+    results['Gold_Annualized_%'] = np.where(
+        results['Years_Held'] > 0,
+        ((1 + results['Gold_Return_%'] / 100) ** (1 / results['Years_Held']) - 1) * 100,
+        np.nan,
+    )
 
     results['SP500_Beats_Gold'] = results['SP500_Return_%'] > results['Gold_Return_%']
     results['Difference_%'] = results['SP500_Return_%'] - results['Gold_Return_%']
@@ -279,16 +305,29 @@ def main():
     annualized_sp500 = results['SP500_Annualized_%'].dropna()
     annualized_gold = results['Gold_Annualized_%'].dropna()
     # Geometric mean for overall annualized return all time
-    sp500_ann_since_start = (np.exp(np.log(1 + annualized_sp500 / 100).mean()) - 1) * 100 if len(annualized_sp500) > 0 else np.nan
-    gold_ann_since_start = (np.exp(np.log(1 + annualized_gold / 100).mean()) - 1) * 100 if len(annualized_gold) > 0 else np.nan
+    sp500_ann_since_start = (
+        (np.exp(np.log(1 + annualized_sp500 / 100).mean()) - 1) * 100 if len(annualized_sp500) > 0 else np.nan
+    )
+    gold_ann_since_start = (
+        (np.exp(np.log(1 + annualized_gold / 100).mean()) - 1) * 100 if len(annualized_gold) > 0 else np.nan
+    )
 
     # Calculate beats using annualized variables
     beats_count_annualized = (annualized_sp500 > annualized_gold).sum()
-    print(f"S&P 500 beats gold in {beats_count_annualized}/{len(annualized_sp500)} annualized y/y comparisons")
+    print(f'S&P 500 beats gold in {beats_count_annualized}/{len(annualized_sp500)} annualized y/y comparisons')
 
     # Calculate year-over-year returns using full data for each
-    sp500_yoy = sp500['SP500'].groupby(sp500.index.year).agg(lambda x: (x.iloc[-1] / x.iloc[0] - 1) * 100 if len(x) > 0 else np.nan).dropna()
-    gold_yoy = gold.groupby(gold.index.year).agg(lambda x: (x.iloc[-1] / x.iloc[0] - 1) * 100 if len(x) > 0 else np.nan).dropna()
+    sp500_yoy = (
+        sp500['SP500']
+        .groupby(sp500.index.year)
+        .agg(lambda x: (x.iloc[-1] / x.iloc[0] - 1) * 100 if len(x) > 0 else np.nan)
+        .dropna()
+    )
+    gold_yoy = (
+        gold.groupby(gold.index.year)
+        .agg(lambda x: (x.iloc[-1] / x.iloc[0] - 1) * 100 if len(x) > 0 else np.nan)
+        .dropna()
+    )
 
     # Calculate yoy beats count
     years_sp500_yoy_beats = (sp500_yoy > gold_yoy).sum()
@@ -312,9 +351,9 @@ Median Annualized Gold: {annualized_gold.median():.1f}%"""
     print(f"Results saved as '{results_dir}/gold_vs_sp500_results.xlsx'")
 
     # Summary statistics (using annualized returns)
-    print("\n" + "="*80)
-    print("SUMMARY STATISTICS")
-    print("="*80)
+    print('\n' + '=' * 80)
+    print('SUMMARY STATISTICS')
+    print('=' * 80)
     print(stats_text)
 
     # Calculate WINDOW_YEARS rolling annualized return differences
@@ -323,7 +362,7 @@ Median Annualized Gold: {annualized_gold.median():.1f}%"""
     # Visualization
     # Helper function for period label styling
     def create_bbox(facecolor, alpha=0.5):
-        return dict(boxstyle="round,pad=0.3", facecolor=facecolor, alpha=alpha)
+        return dict(boxstyle='round,pad=0.3', facecolor=facecolor, alpha=alpha)
 
     # Add period shadings to both graphs
     def add_period_shades_datetime():
@@ -359,14 +398,14 @@ Median Annualized Gold: {annualized_gold.median():.1f}%"""
         plt.axvline(x=2023, color='orange', linestyle='--', linewidth=1.5)
 
     plt.figure(figsize=(14, 8))
-    plt.suptitle("Gold vs S&P 500 Total Return Price", fontsize=16, fontweight='bold')
+    plt.suptitle('Gold vs S&P 500 Total Return Price', fontsize=16, fontweight='bold')
 
     # Plot 1: Year-over-year returns as bar chart
     plt.subplot(2, 1, 1)
     width = 0.35
     years = sp500_yoy.index
-    plt.bar(years - width/2, sp500_yoy.values, width=width, label='S&P 500', alpha=0.8)
-    plt.bar(years + width/2, gold_yoy.values, width=width, label='Gold', alpha=0.8)
+    plt.bar(years - width / 2, sp500_yoy.values, width=width, label='S&P 500', alpha=0.8)
+    plt.bar(years + width / 2, gold_yoy.values, width=width, label='Gold', alpha=0.8)
 
     add_period_shades()
 
@@ -381,7 +420,9 @@ Median Annualized Gold: {annualized_gold.median():.1f}%"""
     # Plot 2: Annualized Difference
     plt.subplot(2, 1, 2)
     # For current year (2025), use total % if annualized is NaN
-    display_col = results['Difference_Annualized_%'].where(results['Difference_Annualized_%'].notna(), results['Difference_%'])
+    display_col = results['Difference_Annualized_%'].where(
+        results['Difference_Annualized_%'].notna(), results['Difference_%']
+    )
     colors = ['green' if x > 0 else 'red' for x in display_col]
     # Convert years to datetime for alignment, centering bars
     min_year = results['Investment_Date'].min().year
@@ -389,7 +430,7 @@ Median Annualized Gold: {annualized_gold.median():.1f}%"""
     year_center_dates = pd.to_datetime([f'{y}-07-02' for y in range(min_year, max_year + 1)])
     ax1 = plt.gca()
     ax1.set_xlim(left=pd.to_datetime(f'{min_year}-01-01'), right=pd.to_datetime(f'{max_year + 1}-01-01'))
-    ax1.bar(results['Investment_Date'], display_col, color=colors, alpha=0.6, width=365.25/12)
+    ax1.bar(results['Investment_Date'], display_col, color=colors, alpha=0.6, width=365.25 / 12)
     ax1.set_xlabel('Investment Date')
     ax1.set_ylabel('Annualized Return Difference (S&P 500 - Gold) %')
     ax1.set_title('Annualized S&P 500 Outperformance vs Gold by Investment Month')
@@ -404,26 +445,94 @@ Median Annualized Gold: {annualized_gold.median():.1f}%"""
     ax2 = ax1.twinx()
     ax2.plot(df.index, df['Yield'], 'b-', linewidth=2, alpha=0.7, label='Excess TR CAPE Yield')
     ax2.set_ylabel('Excess TR CAPE Yield (%)', color='blue', fontsize=12)
-    ax2.yaxis.set_major_formatter(FuncFormatter(lambda x, pos: f'{x*100:.0f}'))
+    ax2.yaxis.set_major_formatter(FuncFormatter(lambda x, pos: f'{x * 100:.0f}'))
     ax2.tick_params(axis='y', labelcolor='blue')
 
     add_period_shades_datetime()
 
     fig = plt.gcf()
 
-    plt.figtext(0.1, 0.45, stats_text, fontsize=9, ha='left', va='center', bbox=dict(boxstyle="round,pad=0.4", facecolor="lightgray", alpha=0.8))
-    fig.text(0.5, 0.53, "Greenspan 'Irrational Exuberance' (Dec 1996)", ha='center', va='center', fontsize=9, color='white', bbox=create_bbox("#075582", 0.8))
-    fig.text(0.49, 0.49, "Dot Com Bubble (1997 - 2002)", ha='center', va='center', fontsize=9, bbox=create_bbox("blue", 0.5))
-    fig.text(0.58, 0.45, "Modigliani 'the bubble' (Mar 2000)", ha='center', va='center', fontsize=9, color='white', bbox=create_bbox("#075582", 0.8))
-    fig.text(0.67, 0.49, "Great Financial Crisis (Oct 2007 - Mar 2009)", ha='center', va='center', fontsize=9, bbox=create_bbox("purple", 0.5))
-    fig.text(0.76, 0.45, "COVID ZIRP (Mar 2020 - Mar 2022)", ha='center', va='center', fontsize=9, bbox=create_bbox("green", 0.5))
-    fig.text(0.8, 0.53, "Inflation Rise (Apr 2021: 4.2% y/y, May 5%)", ha='center', va='center', fontsize=9, bbox=create_bbox("orange", 0.5))
-    fig.text(0.88, 0.49, "Inflation Drop & Final Fed Hike (Jun - Aug 2023)", ha='center', va='center', fontsize=9, bbox=create_bbox("orange", 0.5))
+    plt.figtext(
+        0.1,
+        0.45,
+        stats_text,
+        fontsize=9,
+        ha='left',
+        va='center',
+        bbox=dict(boxstyle='round,pad=0.4', facecolor='lightgray', alpha=0.8),
+    )
+    fig.text(
+        0.5,
+        0.53,
+        "Greenspan 'Irrational Exuberance' (Dec 1996)",
+        ha='center',
+        va='center',
+        fontsize=9,
+        color='white',
+        bbox=create_bbox('#075582', 0.8),
+    )
+    fig.text(
+        0.49, 0.49, 'Dot Com Bubble (1997 - 2002)', ha='center', va='center', fontsize=9, bbox=create_bbox('blue', 0.5)
+    )
+    fig.text(
+        0.58,
+        0.45,
+        "Modigliani 'the bubble' (Mar 2000)",
+        ha='center',
+        va='center',
+        fontsize=9,
+        color='white',
+        bbox=create_bbox('#075582', 0.8),
+    )
+    fig.text(
+        0.67,
+        0.49,
+        'Great Financial Crisis (Oct 2007 - Mar 2009)',
+        ha='center',
+        va='center',
+        fontsize=9,
+        bbox=create_bbox('purple', 0.5),
+    )
+    fig.text(
+        0.76,
+        0.45,
+        'COVID ZIRP (Mar 2020 - Mar 2022)',
+        ha='center',
+        va='center',
+        fontsize=9,
+        bbox=create_bbox('green', 0.5),
+    )
+    fig.text(
+        0.8,
+        0.53,
+        'Inflation Rise (Apr 2021: 4.2% y/y, May 5%)',
+        ha='center',
+        va='center',
+        fontsize=9,
+        bbox=create_bbox('orange', 0.5),
+    )
+    fig.text(
+        0.88,
+        0.49,
+        'Inflation Drop & Final Fed Hike (Jun - Aug 2023)',
+        ha='center',
+        va='center',
+        fontsize=9,
+        bbox=create_bbox('orange', 0.5),
+    )
 
     plt.subplots_adjust(bottom=0.1, hspace=0.8)
 
     # Add note for YTD data
-    plt.figtext(0.5, 0.01, f"Note: {end_year} is based on year-to-date returns and may not represent full year performance.", ha='center', va='center', fontsize=7, style='italic')
+    plt.figtext(
+        0.5,
+        0.01,
+        f'Note: {end_year} is based on year-to-date returns and may not represent full year performance.',
+        ha='center',
+        va='center',
+        fontsize=7,
+        style='italic',
+    )
 
     # plt.tight_layout()
     plt.savefig(f'{results_dir}/gold_vs_sp500_plot.png', dpi=300, bbox_inches='tight')
@@ -458,7 +567,7 @@ Median Annualized Gold: {annualized_gold.median():.1f}%"""
         plt.show()
     if SHOW_ROLLING_PLOT:
         plt.figure(figsize=(14, 8))
-        plt.suptitle("Gold vs S&P 500 Total Return Price - Rolling View", fontsize=16, fontweight='bold')
+        plt.suptitle('Gold vs S&P 500 Total Return Price - Rolling View', fontsize=16, fontweight='bold')
 
         # Plot: Rolling
         rolling_years = list(rolling_annualized_diff.keys())
@@ -480,10 +589,19 @@ Median Annualized Gold: {annualized_gold.median():.1f}%"""
         plt.grid(True, alpha=0.3)
 
         # Add note for rolling view
-        plt.figtext(0.5, 0.04, f"Rolling {WINDOW_YEARS}-year annualized differences over the last 50 years.", ha='center', va='center', fontsize=8, style='italic', bbox=dict(boxstyle="round,pad=0.2", facecolor="whitesmoke", alpha=1.0))
+        plt.figtext(
+            0.5,
+            0.04,
+            f'Rolling {WINDOW_YEARS}-year annualized differences over the last 50 years.',
+            ha='center',
+            va='center',
+            fontsize=8,
+            style='italic',
+            bbox=dict(boxstyle='round,pad=0.2', facecolor='whitesmoke', alpha=1.0),
+        )
         plt.savefig(f'{results_dir}/gold_{WINDOW_YEARS}yr_rolling.png', dpi=300, bbox_inches='tight')
         plt.show()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
