@@ -1,0 +1,4 @@
+report_date,filed_date,total_shares,gross_buy_pct,gross_sell_pct,net_demand_pct,increased,decreased,opened,closed,price,price_chg_pct
+2024-12-31,2025-05-28,77109044,,,,0,0,0,0,81.61,
+2025-03-31,2025-05-28,75940361,11.8,13.3,-1.5,48,27,10,12,73.77,-9.6
+2025-06-30,2025-08-26,77812178,7.1,4.6,2.5,47,31,12,10,77.98,5.7

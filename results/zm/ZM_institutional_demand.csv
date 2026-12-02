@@ -1,0 +1,4 @@
+report_date,ticker,filed_date,total_shares,manager_count,gross_bought_shares,gross_sold_shares,net_change_shares,buy_demand_pct,sell_demand_pct,net_demand_pct,opened_positions,closed_positions,increased_positions,decreased_positions
+2024-12-31,ZM,2025-05-28,77109044.0,95,,,,,,,0,0,0,0
+2025-03-31,ZM,2025-05-28,75940361.0,93,9098198.0,10266881.0,-1168683.0,11.799132148493502,13.314755918903625,-1.515623770410122,10,12,48,27
+2025-06-30,ZM,2025-08-26,77812178.0,95,5361999.0,3490182.0,1871817.0,7.060802621151616,4.595951288669802,2.4648513324818144,12,10,47,31
