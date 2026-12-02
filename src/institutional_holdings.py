@@ -168,9 +168,16 @@ def load_price_csv(path: str | Path, ticker: str) -> pd.Series:
     return result[~result.index.duplicated(keep='last')]
 
 
-def download_prices(ticker: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.Series:
-    """Download split-adjusted daily close prices using yfinance."""
+def download_prices(ticker: str, start: pd.Timestamp, end: pd.Timestamp | None = None) -> pd.Series:
+    """Download split-adjusted daily close prices using yfinance.
+
+    ``end`` defaults to the present day so the chart shows the price up to
+    today, including the price action after the most recent filing.
+    """
     import yfinance as yf
+
+    if end is None:
+        end = pd.Timestamp.today()
 
     data = yf.download(
         ticker,
@@ -230,6 +237,19 @@ def chart_demand_vs_price(
     price_ax.plot(prices.index, prices.values, color='black', linewidth=1.5, label='Adjusted close')
     price_ax.set_ylabel('Adjusted close')
     price_ax.grid(alpha=0.2)
+
+    # Mark the latest disclosure so the post-filing price action is clear.
+    last_disclosure = x.iloc[-1]
+    price_ax.axvline(last_disclosure, color='#777777', linestyle='--', linewidth=1)
+    price_ax.annotate(
+        ' last report',
+        xy=(last_disclosure, 1.0),
+        xycoords=('data', 'axes fraction'),
+        color='#777777',
+        ha='left',
+        va='top',
+        fontsize=9,
+    )
 
     if shares_scale == 'indexed':
         # Rebase reported shares to 100 at the first report date and draw on the
@@ -335,7 +355,8 @@ def analyze_tickers(
                 date_values = pd.DatetimeIndex(metrics['filed_date'].dropna())
                 if date_values.empty:
                     raise ValueError(f'No filed dates available for {ticker}')
-            prices = download_prices(ticker, date_values.min(), date_values.max())
+            # Extend to the present day so the chart shows price after the last filing.
+            prices = download_prices(ticker, date_values.min())
 
         chart_path = chart_demand_vs_price(
             metrics,

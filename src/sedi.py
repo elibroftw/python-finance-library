@@ -137,12 +137,23 @@ def chart_insider_flow(
 
     from institutional_holdings import download_prices
 
-    prices = download_prices(price_symbol, start or flow.index.min(), flow.index.max())
+    prices = download_prices(price_symbol, start or flow.index.min())
     fig, (price_ax, flow_ax) = plt.subplots(2, 1, figsize=(12, 7), sharex=True, gridspec_kw={'height_ratios': [2, 3]})
     price_ax.plot(prices.index, prices.values, color='black', linewidth=1.5, label=price_symbol)
     price_ax.set_ylabel('Adjusted close')
     price_ax.grid(alpha=0.2)
     price_ax.legend(loc='best')
+    # Mark the last insider-reporting quarter so post-report price action is visible.
+    price_ax.axvline(flow.index.max(), color='#777777', linestyle='--', linewidth=1)
+    price_ax.annotate(
+        ' last report',
+        xy=(flow.index.max(), 1.0),
+        xycoords=('data', 'axes fraction'),
+        color='#777777',
+        ha='left',
+        va='top',
+        fontsize=9,
+    )
     price_ax.set_title(f'{price_symbol}: share price vs. SEDI quarterly net insider purchases')
 
     flow_ax.bar(flow.index, flow['insider_buys'], width=30, color='#2ca02c', label='Insider buys')

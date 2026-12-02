@@ -116,6 +116,7 @@ def _chart_combined(
         price_ax.set_ylabel('Price')
         price_ax.grid(alpha=0.2)
         price_ax.legend(loc='best')
+        _mark_last_report(price_ax, flow.index.max())
         price_ax.set_title(f'{title}: price + SEDI insider flow (no US 13F filers)')
         _plot_insider_panel(ins_ax, flow)
         ins_ax.set_xlabel('Quarter end')
@@ -147,6 +148,7 @@ def _chart_combined(
             label='13F institutional shares (first report = 100)',
         )
     price_ax.legend(loc='best')
+    _mark_last_report(price_ax, x[-1])
     price_ax.set_title(f'{title}: price + institutional demand + insider flow')
 
     inst_ax.bar(x, metrics['buy_demand_pct'], width=25, color='#2ca02c', label='13F gross buys')
@@ -166,6 +168,20 @@ def _chart_combined(
     fig.savefig(out, dpi=160, bbox_inches='tight')
     plt.close(fig)
     return out
+
+
+def _mark_last_report(ax, last_date) -> None:
+    """Dashed vertical marker separating reported quarters from post-report price."""
+    ax.axvline(last_date, color='#777777', linestyle='--', linewidth=1)
+    ax.annotate(
+        ' last report',
+        xy=(last_date, 1.0),
+        xycoords=('data', 'axes fraction'),
+        color='#777777',
+        ha='left',
+        va='top',
+        fontsize=9,
+    )
 
 
 def _plot_insider_panel(ax, flow: pd.DataFrame) -> None:
@@ -217,7 +233,8 @@ def build_company_report(
 
     # 3. One price series for the whole company.
     start = metrics.index.min() if metrics is not None else flow.index.min()
-    prices = download_prices(yahoo_ticker, start, flow.index.max())
+    # Extend price to the present so post-report action is visible on every panel.
+    prices = download_prices(yahoo_ticker, start)
 
     # 4. Charts and the merged table.
     if metrics is not None:
