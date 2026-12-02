@@ -28,6 +28,12 @@ import requests
 from lxml import etree
 
 EDGAR_SEARCH_URL = 'https://efts.sec.gov/LATEST/search-index'
+
+
+class _EDGARSearchLimit(Exception):
+    """Raised when EDGAR's full-text search hits its deep-pagination cap."""
+
+
 EDGAR_ARCHIVES_URL = 'https://www.sec.gov/Archives/edgar/data'
 USER_AGENT = 'python-finance-library research (contact: user@example.com)'
 HEADERS = {'User-Agent': USER_AGENT}
@@ -50,16 +56,48 @@ def _search_13f_filings(cusip: str, start_file_date: str, end_file_date: str):
         'enddt': end_file_date,
     }
     offset = 0
-    while True:
+    try:
+        while True:
+            hits = _search_page_hits(params, offset)
+            for hit in hits:
+                yield hit['_source']
+            if len(hits) < 100:
+                break
+            offset += 100
+            time.sleep(REQUEST_DELAY)
+    except _EDGARSearchLimit:
+        print('...stopping search: reached EDGAR deep-pagination limit for this window', flush=True)
+
+
+def _search_page_hits(params: dict, offset: int) -> list[dict]:
+    """Fetch one search page, retrying transient EDGAR 5xx / malformed errors."""
+    for attempt in range(4):
         response = requests.get(EDGAR_SEARCH_URL, params={**params, 'from': offset}, headers=HEADERS, timeout=60)
+        if response.status_code >= 500:
+            time.sleep(2 * (attempt + 1))
+            continue
         response.raise_for_status()
-        hits = response.json()['hits']['hits']
-        for hit in hits:
-            yield hit['_source']
-        if len(hits) < 100:
-            break
-        offset += 100
-        time.sleep(REQUEST_DELAY)
+        data = response.json()
+        if isinstance(data, dict) and 'hits' in data:
+            return data['hits']['hits']
+        time.sleep(2 * (attempt + 1))
+    raise _EDGARSearchLimit('EDGAR search deep-pagination limit reached')
+
+
+def _quarter_windows(start: pd.Timestamp, end: pd.Timestamp) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """Split a report-period range into one sub-window per quarter.
+
+    Very widely-held names (e.g. GOOGL) generate more than the EDGAR full-text
+    API's ~10k deep-pagination limit in a single window, which returns HTTP 500.
+    Querying one quarter at a time keeps each request far below that limit.
+    """
+    windows = []
+    cursor = start
+    while cursor <= end:
+        quarter_end = min(cursor + pd.offsets.QuarterEnd(0), end)
+        windows.append((cursor, quarter_end))
+        cursor = quarter_end + pd.Timedelta(days=1)
+    return windows
 
 
 def _fetch_document(cik_plain: str, accession: str, filename: str) -> str | None:
@@ -131,8 +169,7 @@ def build_holdings_csv(
     ticker = ticker.strip().upper()
     start = pd.Timestamp(start_period)
     end = pd.Timestamp(end_period)
-    search_start = (start - pd.Timedelta(days=60)).strftime('%Y-%m-%d')
-    search_end = (end + pd.Timedelta(days=75)).strftime('%Y-%m-%d')
+    search_windows = _quarter_windows(start, end)  # keep each query under EDGAR depth limits
     out = Path(output)
     partial = Path(str(out) + '.partial.csv')
 
@@ -144,10 +181,15 @@ def build_holdings_csv(
 
     if not cached:
         print(
-            f'Searching EDGAR for 13F filings mentioning CUSIP {cusip} (filed {search_start}..{search_end})...',
+            f'Searching EDGAR for 13F filings mentioning CUSIP {cusip} '
+            f'across {len(search_windows)} report-quarter windows...',
             flush=True,
         )
-        hits = list(_search_13f_filings(cusip, search_start, search_end))
+        hits = []
+        for quarter_start, quarter_end in search_windows:
+            fs = (quarter_start - pd.Timedelta(days=60)).strftime('%Y-%m-%d')
+            fe = (quarter_end + pd.Timedelta(days=75)).strftime('%Y-%m-%d')
+            hits.extend(list(_search_13f_filings(cusip, fs, fe)))
         print(f'{len(hits)} filing hits', flush=True)
 
         rows: list[dict] = []
